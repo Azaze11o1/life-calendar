@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Life in Weeks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:         #F5EDE0;
+      --text:       #1C1005;
+      --text-med:   #5A3818;
+      --text-dim:   #876040;
+      --gold:       #9B6200;
+      --dot-future: #C9BBA8;
+      --dot-now:    #1C1005;
+    }
+
+    html { height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      overflow: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    /* ── Quote splash ──────────────────────────────────────────────────────── */
+
+    #quote-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 100;
+      cursor: pointer;
+      transition: opacity 1s ease;
+      padding-top:    max(56px, env(safe-area-inset-top,    56px));
+      padding-bottom: max(56px, env(safe-area-inset-bottom, 56px));
+      padding-left:   max(36px, env(safe-area-inset-left,   36px));
+      padding-right:  max(36px, env(safe-area-inset-right,  36px));
+    }
+
+    #quote-overlay.fade-out { opacity: 0; pointer-events: none; }
+
+    .dharma-wheel {
+      display: block;
+      font-size: 34px;
+      color: var(--gold);
+      opacity: 0.65;
+      margin-bottom: 52px;
+      animation: slow-spin 90s linear infinite;
+    }
+
+    @keyframes slow-spin { to { transform: rotate(360deg); } }
+
+    .quote-inner {
+      max-width: 560px;
+      animation: fade-rise 1.6s cubic-bezier(0.22, 0.9, 0.36, 1) both;
+    }
+
+    @keyframes fade-rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0);   }
+    }
+
+    #quote-text {
+      font-size: clamp(22px, 5.5vw, 30px);
+      font-weight: 300;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.9;
+    }
+
+    #quote-attr {
+      margin-top: 30px;
+      font-size: 14px;
+      font-style: normal;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    #tap-hint {
+      margin-top: 64px;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      animation: breathe 3.5s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.45; }
+      50%       { opacity: 1;   }
+    }
+
+    /* ── Main app ──────────────────────────────────────────────────────────── */
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      padding-top:    env(safe-area-inset-top,    0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left:   env(safe-area-inset-left,   0px);
+      padding-right:  env(safe-area-inset-right,  0px);
+      opacity: 0;
+      transition: opacity 1s ease 0.2s;
+    }
+
+    #app.visible { opacity: 1; }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+
+    #header {
+      flex-shrink: 0;
+      text-align: center;
+      padding: 24px 36px 16px;
+    }
+
+    .title-label {
+      font-size: 13px;
+      font-weight: 300;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .remain-num {
+      display: block;
+      margin-top: 10px;
+      font-size: clamp(52px, 13vw, 82px);
+      font-weight: 300;
+      color: var(--gold);
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .remain-label {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(19px, 4.8vw, 26px);
+      font-weight: 300;
+      color: var(--text);
+      letter-spacing: 0.5px;
+    }
+
+    /* Stats + basis on one line, allowed to wrap naturally */
+    .stats-line {
+      margin-top: 10px;
+      font-size: 16px;
+      font-style: italic;
+      color: var(--text-med);
+      line-height: 1.6;
+    }
+
+    .stat-n {
+      font-style: normal;
+      color: var(--gold);
+    }
+
+    /* The "avg. Canadian lifespan" note that sits right after the % */
+    .basis-text {
+      font-style: italic;
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    /* ── Lifespan toggle buttons ──────────────────────────────────────────── */
+
+    .yr-btns {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 11px;
+    }
+
+    .yr-btn {
+      font-family: inherit;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px solid rgba(135, 96, 64, 0.30);
+      border-radius: 20px;
+      padding: 5px 14px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, color 0.18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .yr-btn:hover {
+      background: rgba(155, 98, 0, 0.07);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .yr-btn.active {
+      background: rgba(155, 98, 0, 0.12);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* ── Divider ──────────────────────────────────────────────────────────── */
+
+    .rule {
+      flex-shrink: 0;
+      height: 1px;
+      background: linear-gradient(to right,
+        transparent,
+        rgba(155, 98, 0, 0.20) 20%,
+        rgba(155, 98, 0, 0.20) 80%,
+        transparent);
+      margin: 0 36px;
+    }
+
+    /* ── Canvas ───────────────────────────────────────────────────────────── */
+
+    #canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 28px 12px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Legend ───────────────────────────────────────────────────────────── */
+
+    #legend {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      padding: 10px 32px 16px;
+      border-top: 1px solid rgba(155, 98, 0, 0.14);
+      margin: 0 36px;
+    }
+
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .leg-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .leg-dot.lived { background: #B87200; }
+    .leg-dot.now   { background: var(--dot-now); }
+    .leg-dot.ahead { background: var(--dot-future); }
+  </style>
+</head>
+<body>
+
+<!-- ── Quote splash ───────────────────────────────────────────────────────── -->
+<div id="quote-overlay" onclick="dismissQuote()">
+  <span class="dharma-wheel">☸</span>
+  <div class="quote-inner">
+    <div id="quote-text"></div>
+    <div id="quote-attr">— Joseph Goldstein</div>
+  </div>
+  <div id="tap-hint">tap anywhere to continue</div>
+</div>
+
+<!-- ── Calendar ───────────────────────────────────────────────────────────── -->
+<div id="app">
+  <div id="header">
+    <div class="title-label">Life in Weeks</div>
+    <span class="remain-num" id="s-remain-n"></span>
+    <span class="remain-label">weeks remain</span>
+    <div class="stats-line">
+      <span class="stat-n" id="s-lived"></span> lived
+      &thinsp;·&thinsp;
+      <span class="stat-n" id="s-total"></span> total
+      &thinsp;·&thinsp;
+      <span class="stat-n" id="s-pct"></span>%
+      &thinsp;·&thinsp;
+      <span class="basis-text" id="s-basis">avg. Canadian lifespan</span>
+    </div>
+    <div class="yr-btns">
+      <button class="yr-btn active" data-years="82" onclick="setYears(82)">82 yrs</button>
+      <button class="yr-btn"        data-years="90" onclick="setYears(90)">90 yrs</button>
+      <button class="yr-btn"        data-years="100" onclick="setYears(100)">100 yrs</button>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <div id="canvas-wrap">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div id="legend">
+    <div class="leg"><div class="leg-dot lived"></div>weeks lived</div>
+    <div class="leg"><div class="leg-dot now"></div>this week</div>
+    <div class="leg"><div class="leg-dot ahead"></div>weeks ahead</div>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const BIRTH = new Date(1957, 0, 21); // January 21, 1957
+const COLS  = 52;
+
+// Default: avg. Canadian life expectancy (Statistics Canada)
+let totalYears = 82;
+
+// Weeks lived is fixed — computed once from today
+const lived = (() => {
+  const ms = Date.now() - BIRTH.getTime();
+  return Math.max(0, Math.floor(ms / (7 * 24 * 60 * 60 * 1000)));
+})();
+
+// ── Quotes — verified from published books and recorded sources ───────────────
+// Each entry: { text, author }  — attribution displayed dynamically.
+//
+// Joseph Goldstein: sourced from Goodreads reader quotes (his published books)
+//   and Inquiring Mind impermanence interview (inquiringmind.com)
+// Thich Nhat Hanh: sourced from Goodreads (No Death No Fear, The Pocket
+//   Thich Nhat Hanh, The Heart of the Buddha's Teaching)
+// Dipa Ma: sourced from dipama.com and Amy Schmidt's biography
+//   "Dipa Ma: The Life and Legacy of a Buddhist Master"
+const QUOTES = [
+  {
+    text: "Whatever has the nature to arise has the nature to cease.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "All things arise when appropriate conditions are present, and pass away as conditions change.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Nothing we have or feel is exempt from change and the process of decay and death.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Whatever is born will die; whatever is joined will come apart; whatever is gathered will disperse; whatever is high will fall.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Impermanence is also seen in the fact that the end of meeting is separation.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Through mindful attention in the moment, we see the impermanent nature of phenomena and understand the happiness of nongrasping.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Wisdom is the clear seeing of the impermanent, conditioned nature of all phenomena, knowing that whatever arises has the nature to cease. When we see this impermanence deeply, we no longer cling; and when we no longer cling, we come to the end of suffering.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "It is the truth that liberates, not your efforts to be free.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Anything can happen anytime.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Attachment to the body deeply conditions our fear of death. The more we cling, the harder to let go.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Consciousness is not a thing that exists, but an event that occurs.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "We are each going to die alone. It is necessary to become comfortable with our basic aloneness.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Impermanence is the constant, basic universal truth of change.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Change is not a mistake. It's just how it is.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "What you are looking for is what is looking.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Aspirations inspire us, while expectations simply lead us into cycles of hope and fear.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "In the moment that we awaken from being lost in a thought or feeling or reaction, in that very moment we can recognize the empty, clear, skylike nature of awareness itself. In that moment of wakefulness, we get a glimpse of freedom.",
+    author: "Joseph Goldstein",
+  },
+  {
+    text: "Thanks to impermanence, everything is possible. Life itself is possible.",
+    author: "Thich Nhat Hanh",
+  },
+  {
+    text: "It is not impermanence that makes us suffer. What makes us suffer is wanting things to be permanent when they are not.",
+    author: "Thich Nhat Hanh",
+  },
+  {
+    text: "Impermanence means that everything changes and that nothing remains the same in any consecutive moments.",
+    author: "Thich Nhat Hanh",
+  },
+  {
+    text: "There is nothing to cling to in this world.",
+    author: "Dipa Ma",
+  },
+  {
+    text: "You must really learn that everything is impermanent.",
+    author: "Dipa Ma",
+  },
+  {
+    text: "Thoughts of the past and future spoil your time.",
+    author: "Dipa Ma",
+  },
+];
+
+// ── Quote splash ──────────────────────────────────────────────────────────────
+const randomQuote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+document.getElementById('quote-text').textContent = '“' + randomQuote.text + '”';
+document.getElementById('quote-attr').textContent = '— ' + randomQuote.author;
+
+function dismissQuote() {
+  document.getElementById('quote-overlay').classList.add('fade-out');
+  document.getElementById('app').classList.add('visible');
+}
+
+// ── Stats update (runs on load and on year-toggle) ────────────────────────────
+function updateStats() {
+  const tw     = totalYears * 52;
+  const remain = Math.max(0, tw - lived);
+  const pct    = Math.min(100, lived / tw * 100).toFixed(1);
+
+  document.getElementById('s-remain-n').textContent = remain.toLocaleString();
+  document.getElementById('s-total').textContent    = tw.toLocaleString();
+  document.getElementById('s-pct').textContent      = pct;
+
+  // Basis label changes with the selected lifespan
+  document.getElementById('s-basis').textContent =
+    totalYears === 82 ? 'avg. Canadian lifespan' : totalYears + '-year lifespan';
+
+  // Button active states
+  document.querySelectorAll('.yr-btn').forEach(btn => {
+    btn.classList.toggle('active', +btn.dataset.years === totalYears);
+  });
+}
+
+function setYears(y) {
+  totalYears = y;
+  updateStats();
+}
+
+// Populate lived count once (doesn't change with year selection)
+document.getElementById('s-lived').textContent = lived.toLocaleString();
+updateStats();
+
+// ── Canvas ────────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W   = canvas.offsetWidth;
+  H   = canvas.offsetHeight;
+  canvas.width  = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+}
+
+new ResizeObserver(resize).observe(canvas);
+resize();
+
+// 7-shade saffron palette — darkest to brightest — for wave animation
+const WAVE_SHADES = [
+  '#7C4A00',
+  '#906000',
+  '#A47000',
+  '#B88000',
+  '#CC9010',
+  '#E0A020',
+  '#F4B430',
+];
+const N_SHADES   = WAVE_SHADES.length;
+const FUTURE_COL = '#C9BBA8';
+const NOW_COL    = '#1C1005';
+
+// Pre-allocated buckets — avoids GC churn each frame
+const buckets = Array.from({length: N_SHADES}, () => []);
+
+function draw(ts) {
+  requestAnimationFrame(draw);
+  if (!W || !H) return;
+
+  const rows  = totalYears; // updates live when buttons are tapped
+  const tw    = rows * COLS;
+  const pulse = (Math.sin(ts / 1200) + 1) / 2; // 0–1 at ~0.8 Hz
+  const cellW = W / COLS;
+  const cellH = H / rows;
+  const r     = Math.min(cellW, cellH) * 0.30;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // ── Lived dots — golden wave sweeps oldest → newest every 7 s ────────────
+  const wavePhase = ts / 7000;
+  for (let s = 0; s < N_SHADES; s++) buckets[s].length = 0;
+
+  const livedCapped = Math.min(lived, tw); // cap to current lifespan selection
+  for (let idx = 0; idx < livedCapped; idx++) {
+    const t     = idx / Math.max(livedCapped - 1, 1);
+    const wave  = (Math.sin((t * 2 - wavePhase) * Math.PI * 2) + 1) / 2;
+    const shade = Math.min(N_SHADES - 1, Math.floor(wave * N_SHADES));
+    buckets[shade].push(idx);
+  }
+
+  for (let s = 0; s < N_SHADES; s++) {
+    if (!buckets[s].length) continue;
+    ctx.fillStyle = WAVE_SHADES[s];
+    ctx.beginPath();
+    for (const idx of buckets[s]) {
+      const cx = cellW * (idx % COLS) + cellW / 2;
+      const cy = cellH * Math.floor(idx / COLS) + cellH / 2;
+      ctx.moveTo(cx + r, cy);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+
+  // ── Future dots — smaller and still ──────────────────────────────────────
+  const rf = r * 0.62;
+  ctx.fillStyle = FUTURE_COL;
+  ctx.beginPath();
+  for (let idx = livedCapped + 1; idx < tw; idx++) {
+    const cx = cellW * (idx % COLS) + cellW / 2;
+    const cy = cellH * Math.floor(idx / COLS) + cellH / 2;
+    ctx.moveTo(cx + rf, cy);
+    ctx.arc(cx, cy, rf, 0, Math.PI * 2);
+  }
+  ctx.fill();
+
+  // ── Current week — dark dot, warm amber glow ──────────────────────────────
+  if (livedCapped < tw) {
+    const cx = cellW * (livedCapped % COLS) + cellW / 2;
+    const cy = cellH * Math.floor(livedCapped / COLS) + cellH / 2;
+
+    const glowR = r * (4 + 3 * pulse);
+    const glow  = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, glowR);
+    glow.addColorStop(0, `rgba(183, 114, 0, ${0.30 * pulse})`);
+    glow.addColorStop(1, 'rgba(183, 114, 0, 0)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+    ctx.fillStyle = glow;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * (1 + 0.12 * pulse), 0, Math.PI * 2);
+    ctx.fillStyle = NOW_COL;
+    ctx.fill();
+  }
+}
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
